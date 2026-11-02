@@ -39,6 +39,12 @@ Paste-ready content for the Play Console. Character limits noted where they appl
 >
 > Made by one person who wanted to know what that bright dot above the sunset was. (It was Venus.)
 
+## Release notes for v1.3.0 (500 chars max)
+
+> • New: Tonight — pull up from the bottom edge of the sky map (or open it from Settings) for rise, highest-point, and set times for the Sun, the Moon, and the planets worth seeing tonight
+> • Planets are listed only if they climb clear of the horizon in a properly dark sky
+> • Follows the crown: scrub to another hour first and Tonight shows that night instead
+
 ## Release notes for v1.2.0 (500 chars max)
 
 > • New: Moon phase watch face complication — the Moon's current illumination at a glance, tap to open the app
@@ -79,7 +85,7 @@ Paste-ready content for the Play Console. Character limits noted where they appl
 
 ## Upload artifact
 
-`app/build/outputs/bundle/release/app-release.aab` — v1.2.0 (versionCode 6), signed.
+`app/build/outputs/bundle/release/app-release.aab` — v1.3.0 (versionCode 7), signed.
 Enroll in **Play App Signing** when prompted at first upload (Google escrows the signing
 key; your local keystore becomes the upload key — this protects the app if the keystore
 is ever lost).

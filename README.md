@@ -23,6 +23,8 @@ for wherever you're standing.
 - **The ecliptic** — the golden road the planets travel across the sky
 - **Time scrubbing** — turn the crown to roll the sky forward or back an hour per
   click; see where Jupiter will be at midnight, tap to snap back to now
+- **Tonight** — pull up from the bottom edge for rise, highest-point, and set times
+  for the Sun, the Moon, and the planets worth seeing tonight
 - **Living sky background** — the map shifts through sunrise, daylight, twilight,
   and night to match the actual sky above you
 - **Watch face complications** — "Planets overhead" count, and the Moon's
