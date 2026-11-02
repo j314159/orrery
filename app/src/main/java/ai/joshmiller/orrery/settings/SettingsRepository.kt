@@ -40,6 +40,11 @@ class SettingsRepository(context: Context) {
             .apply()
     }
 
+    /** True once the user has opened Tonight with the bottom-edge pull-up. */
+    var tonightHintSeen: Boolean
+        get() = prefs.getBoolean(KEY_TONIGHT_HINT_SEEN, false)
+        set(value) { prefs.edit().putBoolean(KEY_TONIGHT_HINT_SEEN, value).apply() }
+
     companion object {
         private const val KEY_PLANET_STYLE = "planet_style"
         private const val KEY_MOON_STYLE = "moon_style"
@@ -48,5 +53,6 @@ class SettingsRepository(context: Context) {
         private const val KEY_CONSTELLATION_LINES = "constellation_lines"
         private const val KEY_CONSTELLATION_LABELS = "constellation_labels"
         private const val KEY_STAR_VISIBILITY = "star_visibility"
+        private const val KEY_TONIGHT_HINT_SEEN = "tonight_hint_seen"
     }
 }

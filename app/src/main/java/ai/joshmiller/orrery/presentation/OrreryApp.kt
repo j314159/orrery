@@ -33,6 +33,7 @@ import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,7 +54,11 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.atan2
+
+/** Fraction of the screen height, at the bottom, where an upward drag opens Tonight. */
+private const val TONIGHT_EDGE_FRACTION = 0.12f
 
 sealed class OrreryState {
     data object Loading : OrreryState()
@@ -81,6 +86,15 @@ fun OrreryApp(
         // Display settings
         var displaySettings by remember { mutableStateOf(settingsRepository.load()) }
         var showSettings by remember { mutableStateOf(false) }
+
+        // Tonight screen: opened by a pull-up from the bottom edge (or from Settings).
+        // The reference time is frozen when it opens so it matches the map.
+        var showTonight by remember { mutableStateOf(false) }
+        var tonightReferenceMs by remember { mutableLongStateOf(0L) }
+        var tonightScrubbed by remember { mutableStateOf(false) }
+        var tonightHintSeen by remember { mutableStateOf(settingsRepository.tonightHintSeen) }
+        // Hoisted so the fade-out survives the switch to the Tonight screen and back
+        val tonightHintAlpha = remember { Animatable(if (tonightHintSeen) 0f else 1f) }
 
         // Rotation via circular drag, in degrees
         val rotationAnimatable = remember { Animatable(0f) }
@@ -168,12 +182,34 @@ fun OrreryApp(
             state = OrreryState.Ready(snapshot = snapshot)
         }
 
-        if (showSettings) {
+        fun openTonight(): Boolean {
+            if (cachedLocation == null) return false
+            tonightReferenceMs = System.currentTimeMillis() + timeOffsetMs
+            tonightScrubbed = timeOffsetMs != 0L
+            showTonight = true
+            return true
+        }
+
+        val tonightLocation = cachedLocation
+        if (showTonight && tonightLocation != null) {
+            TonightScreen(
+                latitude = tonightLocation.latitude,
+                longitude = tonightLocation.longitude,
+                elevation = tonightLocation.altitude,
+                referenceMs = tonightReferenceMs,
+                isScrubbed = tonightScrubbed,
+                displaySettings = displaySettings,
+                onDismiss = { showTonight = false }
+            )
+        } else if (showSettings) {
             SettingsScreen(
                 settings = displaySettings,
                 onSettingsChanged = { newSettings ->
                     displaySettings = newSettings
                     settingsRepository.save(newSettings)
+                },
+                onOpenTonight = {
+                    if (openTonight()) showSettings = false
                 },
                 onDismiss = {
                     showSettings = false
@@ -183,6 +219,14 @@ fun OrreryApp(
             // Re-request focus every time we return to the sky map
             LaunchedEffect(Unit) {
                 focusRequester.requestFocus()
+            }
+
+            // After the first successful pull-up, fade the hint out once we're back
+            LaunchedEffect(tonightHintSeen) {
+                if (tonightHintSeen && tonightHintAlpha.value > 0f) {
+                    delay(400)
+                    tonightHintAlpha.animateTo(0f, tween(durationMillis = 900))
+                }
             }
 
             Box(
@@ -239,14 +283,55 @@ fun OrreryApp(
                         val centerY = size.height / 2f
                         var previousAngle: Float? = null
 
+                        // Bottom-edge pull-up for Tonight. A drag that starts in the
+                        // bottom TONIGHT_EDGE_FRACTION of the screen is held briefly
+                        // until it has moved decisionPx: if mostly upward it becomes a
+                        // pull-up (no rotation); otherwise it reverts to an ordinary
+                        // rotation drag measured from its start, so no rotation is lost.
+                        // Drags starting anywhere else skip all of this.
+                        val edgeTop = size.height * (1f - TONIGHT_EDGE_FRACTION)
+                        val decisionPx = 10.dp.toPx()
+                        val openPx = size.height * 0.15f
+                        var edgeDrag = false
+                        var pullUp = false
+                        var pullUpFired = false
+                        var edgeTotal = Offset.Zero
+
                         detectDragGestures(
                             onDragStart = { offset ->
                                 previousAngle = atan2(
                                     offset.y - centerY,
                                     offset.x - centerX
                                 ).let { Math.toDegrees(it.toDouble()).toFloat() }
+                                edgeDrag = offset.y >= edgeTop
+                                pullUp = false
+                                pullUpFired = false
+                                edgeTotal = Offset.Zero
                             },
-                            onDrag = { change, _ ->
+                            onDrag = { change, dragAmount ->
+                                if (edgeDrag) {
+                                    edgeTotal += dragAmount
+                                    if (!pullUp && edgeTotal.getDistance() >= decisionPx) {
+                                        if (-edgeTotal.y > abs(edgeTotal.x)) pullUp = true
+                                        else edgeDrag = false
+                                    }
+                                }
+                                if (pullUp) {
+                                    if (!pullUpFired && -edgeTotal.y >= openPx) {
+                                        pullUpFired = true
+                                        if (openTonight()) {
+                                            vibrator?.vibrate(tickEffect)
+                                            if (!tonightHintSeen) {
+                                                tonightHintSeen = true
+                                                settingsRepository.tonightHintSeen = true
+                                            }
+                                        }
+                                    }
+                                    return@detectDragGestures
+                                }
+                                // Still deciding whether an edge drag is a pull-up
+                                if (edgeDrag) return@detectDragGestures
+
                                 val currentAngle = atan2(
                                     change.position.y - centerY,
                                     change.position.x - centerX
@@ -268,8 +353,8 @@ fun OrreryApp(
                                 }
                                 previousAngle = currentAngle
                             },
-                            onDragEnd = { previousAngle = null },
-                            onDragCancel = { previousAngle = null }
+                            onDragEnd = { previousAngle = null; edgeDrag = false; pullUp = false },
+                            onDragCancel = { previousAngle = null; edgeDrag = false; pullUp = false }
                         )
                     }
             ) {
@@ -312,6 +397,25 @@ fun OrreryApp(
                             displaySettings = displaySettings,
                             southernHemisphere = (cachedLocation?.latitude ?: 0.0) < 0.0
                         )
+
+                        // "︿ tonight" hint for the bottom-edge pull-up; fades for good
+                        // after the first successful use. Hidden while scrubbing so it
+                        // doesn't collide with the time indicator.
+                        if (timeOffsetMs == 0L && tonightHintAlpha.value > 0f) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.BottomCenter
+                            ) {
+                                Text(
+                                    text = "\uFE3F tonight",
+                                    fontSize = 9.sp,
+                                    color = Color(0x88AAAACC),
+                                    modifier = Modifier
+                                        .padding(bottom = 4.dp)
+                                        .alpha(tonightHintAlpha.value)
+                                )
+                            }
+                        }
 
                         // Time indicator when scrubbing away from "now"
                         if (timeOffsetMs != 0L) {

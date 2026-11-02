@@ -41,6 +41,7 @@ import ai.joshmiller.orrery.settings.VisibleBodies
 fun SettingsScreen(
     settings: DisplaySettings,
     onSettingsChanged: (DisplaySettings) -> Unit,
+    onOpenTonight: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val scrollState = rememberScrollState()
@@ -76,7 +77,22 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Discoverable fallback for the bottom-edge pull-up on the sky map
+        Text(
+            text = "Tonight",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF4A90D9),
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onOpenTonight() }
+                .padding(vertical = 6.dp)
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         // Planet Style
         SettingSection(title = "Planets") {
