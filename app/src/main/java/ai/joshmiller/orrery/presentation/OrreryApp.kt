@@ -406,13 +406,18 @@ fun OrreryApp(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.BottomCenter
                             ) {
+                                // Sits just above the horizon ring so it clears the
+                                // bottom cardinal label; the pill keeps it legible on
+                                // both the daytime and night sky.
                                 Text(
                                     text = "\uFE3F tonight",
                                     fontSize = 9.sp,
-                                    color = Color(0x88AAAACC),
+                                    color = Color(0xCCFFFFFF),
                                     modifier = Modifier
-                                        .padding(bottom = 4.dp)
+                                        .padding(bottom = 30.dp)
                                         .alpha(tonightHintAlpha.value)
+                                        .background(Color(0x40000000), RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 6.dp)
                                 )
                             }
                         }

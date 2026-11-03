@@ -301,14 +301,15 @@ private fun describeEvents(
         for ((ms, verb) in events) {
             separator()
             val local = Instant.ofEpochMilli(ms).atZone(zone)
-            append("$verb ${timeFormat.format(local)}")
+            // Non-breaking spaces keep each event on one line; wraps happen at " · "
+            append("$verb ${timeFormat.format(local)}".replace(' ', '\u00A0'))
             if (verb == "high") {
-                append(" (${entry.transitAltitude!!.toInt()}°)")
+                append("\u00A0(${entry.transitAltitude!!.toInt()}°)")
             }
             val days = ChronoUnit.DAYS.between(refDate, local.toLocalDate())
             if (days >= 1) {
                 withStyle(SpanStyle(color = MutedText, fontSize = 9.sp)) {
-                    append(if (days == 1L) " tomorrow" else " " + local.format(DateTimeFormatter.ofPattern("EEE")))
+                    append("\u00A0" + if (days == 1L) "tomorrow" else local.format(DateTimeFormatter.ofPattern("EEE")))
                 }
             }
         }
