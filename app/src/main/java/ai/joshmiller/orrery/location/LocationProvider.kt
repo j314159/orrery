@@ -1,6 +1,7 @@
 package ai.joshmiller.orrery.location
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -61,7 +62,12 @@ class LocationProvider(private val context: Context) {
      * 1. Last known location (instant)
      * 2. Fresh fix
      * 3. Cached location from SharedPreferences (saved by main app)
+     *
+     * MissingPermission is suppressed because lint can't see through
+     * [hasPermission]; both calls are also wrapped in catch blocks that
+     * handle a SecurityException if permission is revoked mid-call.
      */
+    @SuppressLint("MissingPermission")
     suspend fun getLocation(): Location? {
         if (!hasPermission()) {
             Log.w(TAG, "No location permission, trying cached")
