@@ -36,7 +36,7 @@ for wherever you're standing.
 
 Orrery is free and currently in closed testing on Google Play:
 
-1. Email **josh@joshmiller.ai** (or ping me if you know me) so I can add you to the
+1. Email **josh@joshuajmiller.com** (or ping me if you know me) so I can add you to the
    tester list — Play requires it before the link works
 2. Opt in at **https://play.google.com/apps/testing/ai.joshmiller.orrery**
 3. Install from the Play Store on your Wear OS watch (Pixel Watch, Galaxy Watch 4+,
@@ -53,7 +53,7 @@ Planetary positions come from the excellent
 hand-curated bright-star catalog with J2000 coordinates. No servers, no network
 calls — the whole sky fits in a 3.5 MB bundle.
 
-[Privacy policy](https://joshmiller.ai/privacy/orrery.html)
+[Privacy policy](https://joshuajmiller.com/privacy/orrery.html)
 
 ---
 
